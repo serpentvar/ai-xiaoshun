@@ -1,8 +1,8 @@
 # LINE 群組小幫手｜Prompt 與設定教學
 
-適合想做繁體中文群組助理的同事。以下是通用範例。第一節可以直接複製到模型的 instructions。後面的群組權限、記憶、搜尋、按鈕與排程都需要程式實作。這份文件可獨立分享，同一資料夾已附 Worker 原始碼，請用自己的帳戶部署。
+這份指南帶你從設定小幫手的說話方式開始，逐步完成 LINE 群組串接與雲端部署。第一節提供可直接使用的提示詞，搭配專案內的 Worker 程式，就能設定對話記憶、搜尋、按鈕與排程。
 
-## 分享版快速開始
+## 快速開始
 
 使用 Node.js 22.22 或更新的 22.x 和 npm。先到第 4 節依序操作。在 wrangler.jsonc 把 name 改成自己的唯一名稱。部署後開啟 https://<自己的服務網域>/health，回應 200 代表服務可連線。完成群組設定後先傳「問 現在幾點」，再傳「問 如何煮粥」分別驗證本地回答和模型連線。
 
@@ -56,7 +56,7 @@
 1. 在 LINE Official Account Manager 建立官方帳號，啟用 Messaging API，允許加入群組。到 LINE Developers 取得 Channel secret 和 Channel access token。將內建自動回應關閉，避免一問兩答。
 2. 建立獨立 OpenAI 專案與 API 金鑰，設定用量提醒。建立自己的 Cloudflare Worker，準備 Node.js 與 Wrangler。
 3. 解壓後，在含 package.json 的目錄中，確認 `wrangler.jsonc` 的 Worker 名稱是自己的、入口為 `worker.mjs`，並保留 `REPLY_CONTEXT` 綁定、`ReplyContext` 類別和 SQLite Durable Object migration。檢查所有模組中的固定地點、人物比對、行程和預設值。
-4. 分享版預設停用 cron，避免推播。從專案目錄執行下列命令，依提示逐一輸入自己的值。首次建立可先部署無排程版本，再設秘密。
+4. 專案預設關閉定時推播。從專案目錄執行下列命令，依提示逐一輸入自己的值。首次建立可先部署無排程版本，再設定金鑰。
 
 ```sh
 npm install
