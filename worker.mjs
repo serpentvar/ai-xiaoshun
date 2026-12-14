@@ -1,3 +1,4 @@
+import {personalize} from "./preferences.mjs";
 import {lakeButtons, lakeMorningCron, lakeWeatherBrief, publishLakeWeather} from "./lake-weather.mjs";
 import {questionStats, recordQuestion} from "./family-stats.mjs";
 import {collectNotices, publishNotices, lookupFamilyNotice, noticeButtons} from "./weekly-notices.mjs";
@@ -219,7 +220,7 @@ async function answer(question, env, history, imageUrl, {
   const content = imageUrl ? [{type: "input_text", text: question},
     {type: "input_image", image_url: imageUrl, detail: "high"}] : question;
   const payload = {
-    instructions: [instructions, politicalConversation, seniorHealthGuidance, env.familyMember && "短句追問請接續前文，先直接回答，再依需要給一個生活例子或具體下一步。換主題就跟著換，不推測成員的病史。", instruction].filter(Boolean).join("\n"),
+    instructions: [env.homeCity ? instructions.replace("高雄及南部", env.homeCity) : instructions, env.preference, politicalConversation, seniorHealthGuidance, env.familyMember && "短句追問請接續前文，先直接回答，再依需要給一個生活例子或具體下一步。換主題就跟著換，不推測成員的病史。", instruction].filter(Boolean).join("\n"),
     ...(format && {text: {format}}),
     input: [...history, {role: "user", content}],
     store: false,
@@ -301,7 +302,7 @@ async function readMedia(message, env) {
 async function transcribe({bytes, mime}, env, purpose) {
   const form = new FormData();
   form.set("model", env.TRANSCRIBE_MODEL || "gpt-transcribe");
-  form.set("prompt", "這是一段南台灣家庭 LINE 群組裡的日常語音提問，可能提到高雄或南部地名。說話者可能語速較慢、中間停頓、重複字句，或夾用台語。" + (purpose === "entertainment" ? "可能只念出一個中文或外國影劇名稱或演員名字，保留聽到的詞，不自行補充。" : ""));
+  form.set("prompt", (env.preference || "") + "這是一段台灣家庭 LINE 群組裡的日常語音提問。說話者可能語速較慢、中間停頓、重複字句，或夾用台語。" + (purpose === "entertainment" ? "可能只念出一個中文或外國影劇名稱或演員名字，保留聽到的詞，不自行補充。" : ""));
   form.set("file", new Blob([bytes], {type: mime || "audio/mp4"}),
     mime === "audio/mpeg" ? "question.mp3" : "question.m4a");
   const response = await fetch("https://api.openai.com/v1/audio/transcriptions", {
@@ -506,6 +507,7 @@ async function handleEvent(event, env) {
   if (event.source.userId && env.MEMBER_IDS?.split(",").map(id => id.trim()).includes(event.source.userId)) {
     env = {...env, familyMember: true};
   }
+  env = personalize(env, event.source.userId);
   if (event.type === "postback") return handleButton(event, env);
   if (event.type !== "message") return;
   if (message?.type === "image" || message?.type === "audio") return handleMedia(event, env);

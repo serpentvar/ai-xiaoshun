@@ -105,3 +105,11 @@ npx wrangler secret put QUESTION_STATS_TOKEN
 ## 官方設定入口
 
 [LINE Messaging API](https://developers.line.biz/en/docs/messaging-api/getting-started/) · [Cloudflare Workers Secrets](https://developers.cloudflare.com/workers/configuration/secrets/) · [Cloudflare Cron Triggers](https://developers.cloudflare.com/workers/configuration/cron-triggers/) · [OpenAI API](https://platform.openai.com/docs/quickstart)
+
+## 家庭偏好
+
+1. 安裝依賴後執行 `npm test` 和 `npm run setup`。在私人終端依序選擇縣市、回答風格、說話習慣與興趣。直接按 Enter 使用提示中的預設值。
+2. 第一次遇到成員 ID 問題直接按 Enter 即可完成共用設定。要分開時，使用已取得同意、來自同一 LINE provider 的 webhook source.userId。這是平台識別碼，與顯示名稱不同。沒有 ID 可先用共用設定。每人可沿用共用值或另選；加入個別設定會啟用近期記憶與 MEMBER_MODEL，請先核對費率。
+3. 設定寫入 Git 忽略的 `.family.local.json`。在私人電腦執行 `npm run profile:check`。檔案存在時精靈會拒絕覆寫，日後可在本機編輯此 JSON。切勿上傳、貼到聊天、分享終端畫面或打包整個工作目錄。
+4. 完成第 4 節部署後核對 Wrangler 的帳戶和 Worker 名稱。執行 `npm run profile:apply` 將整份設定替換至 Cloudflare Secret `FAMILY_PROFILE`，這會更新線上版本。若要取消，執行 `npx wrangler secret delete FAMILY_PROFILE`，另檢查是否曾設 MEMBER_IDS。
+5. 用「問 今天天氣」及「問 台北今天天氣」測試。縣市用於一般天氣與 AI 回答。說話習慣是模型提示，辨識能力依模型而定。興趣用於選例子，可能出現在群組回覆。偏好文字會送至模型。固定早報、垃圾車、醫院、水電區域和排程仍須依第 5 節及各資料模組另外調整。

@@ -33,7 +33,7 @@ const cities = [
   ["連江縣", 26.1597, 119.9499, /馬祖|連江/],
 ];
 
-const homeCity = cities.find(([name]) => name === "高雄市");
+export const cityNames = cities.map(([name]) => name);
 const outsideTaiwan = /東京|大阪|京都|沖繩|北海道|日本|韓國|首爾|香港|澳門|中國|上海|北京|深圳|廣州|新加坡|曼谷|泰國|越南|馬來西亞|紐約|洛杉磯|美國|倫敦|英國|巴黎|法國|雪梨|澳洲|國外|海外/u;
 const weatherIntent = /天氣|降雨|(?:會|有沒有|有沒|在)下雨|下雨嗎|帶.{0,3}傘|氣溫|幾度|冷嗎|熱嗎|冷不冷|熱不熱/i;
 const dateIntent = /今天.{0,5}(?:幾月|幾[日號]|星期幾|禮拜幾|周幾|週幾|日期)|現在.{0,3}幾月幾[日號]|(?:查|告訴我)今天的?日期/u;
@@ -104,7 +104,8 @@ async function forecastFor(city, tomorrow, now, asksAboutUmbrella) {
   return [conditions, range, chances, advice, "天氣資料：Open-Meteo（https://open-meteo.com/）"].filter(Boolean).join("\n");
 }
 
-export async function dailyInfo(question, history = [], now = new Date()) {
+export async function dailyInfo(question, history = [], now = new Date(), preferredCity = "高雄市") {
+  const homeCity = cities.find(([name]) => name === preferredCity);
   const text = question.replaceAll("臺", "台").trim();
   const previous = history.slice().reverse().find(turn => turn.role === "user")?.content;
   const weatherBefore = typeof previous === "string" && weatherIntent.test(previous);

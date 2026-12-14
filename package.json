@@ -4,7 +4,11 @@
   "scripts": {
     "check": "wrangler deploy --dry-run",
     "deploy": "wrangler deploy",
-    "dev": "wrangler dev"
+    "dev": "wrangler dev",
+    "setup": "node setup.mjs",
+    "profile:apply": "node setup.mjs apply",
+    "profile:check": "node setup.mjs check",
+    "test": "node --test preferences.test.mjs"
   },
   "devDependencies": {
     "wrangler": "4.172.1"
