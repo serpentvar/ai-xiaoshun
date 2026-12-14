@@ -1,6 +1,5 @@
 import {personalize} from "./preferences.mjs";
 import {lakeButtons, lakeMorningCron, lakeWeatherBrief, publishLakeWeather} from "./lake-weather.mjs";
-import {questionStats, recordQuestion} from "./family-stats.mjs";
 import {collectNotices, publishNotices, lookupFamilyNotice, noticeButtons} from "./weekly-notices.mjs";
 import {Buffer} from "node:buffer";
 import {currentInfo, lookupSpokenEntertainment, offerTopic, politicalConversation, seniorHealthGuidance, webSearchTopic} from "./current-info.mjs";
@@ -100,7 +99,6 @@ export class ReplyContext {
 
   async fetch(request) {
     const {pathname} = new URL(request.url);
-    if (pathname === "/question-stats") return questionStats(request, this.storage);
     if (pathname === "/lake-weather" && request.method === "POST") {
       const {now} = await request.json();
       await publishLakeWeather(this.storage, this.env, now);
@@ -338,7 +336,7 @@ async function handleMedia(event, env) {
       await mediaMode(event, env, "audio", accepted.purpose === "companion" ? "PATCH" : "PUT",
         accepted.correction, accepted.purpose, accepted.turns);
       return sendReply(event, env, "錄音有點長，你可以直接再錄一次，這次請控制在 3 分鐘內。",
-        {outcome: "needs_retry", buttons: accepted.purpose === "companion" ? companionButtons : undefined});
+        {buttons: accepted.purpose === "companion" ? companionButtons : undefined});
     }
     const media = await readMedia(message, env);
     if (message.type === "image") {
@@ -369,14 +367,14 @@ async function handleMedia(event, env) {
   if (!reply && message.type === "audio") {
     try {
       if (await mediaMode(event, env, "audio", "PUT", accepted.correction, accepted.purpose)) {
-        return sendReply(event, env, "這次沒聽清楚。你可以直接再錄一段，只說最想問的一件事。", {outcome: "needs_retry"});
+        return sendReply(event, env, "這次沒聽清楚。你可以直接再錄一段，只說最想問的一件事。");
       }
     } catch {
       console.error("LINE media retry setup failed");
     }
-    return sendReply(event, env, "這次沒聽清楚。可以再點「語音提問」。", {buttons: [helpButtons[1]], outcome: "needs_retry"});
+    return sendReply(event, env, "這次沒聽清楚。可以再點「語音提問」。", {buttons: [helpButtons[1]]});
   }
-  if (!reply) return sendReply(event, env, "這次沒看清楚。可以再打「問照片」重試。", {outcome: "needs_retry"});
+  if (!reply) return sendReply(event, env, "這次沒看清楚。可以再打「問照片」重試。");
   return sendReply(event, env, reply, {question, history});
 }
 
@@ -404,7 +402,7 @@ async function chatWithFamily(event, env, transcript, history, deadline) {
   if (!reply) throw new Error("Companion chat response unavailable");
   const turns = [...history, {role: "user", content: transcript}, {role: "assistant", content: reply}].slice(-6);
   await mediaMode(event, env, type, "PATCH", undefined, "companion", turns);
-  return sendReply(event, env, reply, {buttons: companionButtons, buttonHistory: turns, hideAnswerActions: true, statQuestion: "陪伴聊天"});
+  return sendReply(event, env, reply, {buttons: companionButtons, buttonHistory: turns, hideAnswerActions: true});
 }
 
 const directTitleFormat = {
@@ -441,11 +439,11 @@ async function replyToSpokenTitle(event, env, transcript, history, deadline) {
       actionButton(id, `title${i}`, Array.from(`${i + 1}. ${title}`).slice(0, 20).join("")));
     buttons.push(actionButton(id, "titleRetry", "都不是，再錄一次", "openVoice"));
     return sendReply(event, env, `你想查哪一個？點下面就可以。\n\n${options.join("\n")}`,
-      {buttons, statQuestion: question, outcome: "needs_confirmation"});
+      {buttons});
   }
   await mediaMode(event, env, "audio", "PUT", undefined, "entertainment");
   return sendReply(event, env, "我還沒對到劇名或演員。可以直接再錄一段，或多說一個角色名字、哪個國家的戲。",
-    {buttons: [titleVoice], statQuestion: question, outcome: "needs_retry"});
+    {buttons: [titleVoice]});
 }
 
 async function respondToSpeech(event, env, transcript, correction, deadline, purpose) {
@@ -471,7 +469,7 @@ async function respondToSpeech(event, env, transcript, correction, deadline, pur
   await saveButtonState(env, event.source.groupId, id, {text: meaning, confirmationUser: event.source.userId});
   const prompt = `我聽到的是「${meaning}」，對嗎？`;
   const buttons = [actionButton(id, "yes", "對"), actionButton(id, "no", "不對", "openVoice")];
-  return sendReply(event, env, prompt, {buttons, statQuestion: transcript, outcome: "needs_confirmation"});
+  return sendReply(event, env, prompt, {buttons});
 }
 
 async function quotedHistory(event, env) {
@@ -500,7 +498,6 @@ async function handleEvent(event, env) {
   }
   const message = event.message;
   if (groupId !== env.LINE_GROUP_ID) {
-    console.log("LINE message ignored: group mismatch");
     return;
   }
   if (!event.replyToken || event.deliveryContext?.isRedelivery) return;
@@ -557,7 +554,6 @@ async function handleEvent(event, env) {
         return sendReply(event, env, "剛才這句沒接上，可以再打一次。", {buttons: companionButtons});
       }
     }
-    console.log("LINE message ignored: activation missing");
     return;
   }
   const question = prefix
@@ -583,7 +579,7 @@ async function handleEvent(event, env) {
       reply = fallback;
     }
   }
-  return sendReply(event, env, reply, answered ? {question, history} : {statQuestion: question, history, outcome: "needs_retry"});
+  return sendReply(event, env, reply, answered ? {question, history} : {});
 }
 
 function actionButton(id, action, label, inputOption) {
@@ -636,12 +632,12 @@ async function handleButton(event, env) {
     } catch {
       reply = "這次沒查成功，請稍後再點一次。";
     }
-    return sendReply(event, env, reply, {buttons: noticeButtons, statQuestion: notice.action.label});
+    return sendReply(event, env, reply, {buttons: noticeButtons});
   }
   const lake = data.match(/^lake:(afternoon|evening)$/u);
   if (lake) {
     const reply = await lakeWeatherBrief(Date.now(), lake[1]);
-    return sendReply(event, env, reply, {buttons: lakeButtons, statQuestion: "中央公園天氣與空氣品質"});
+    return sendReply(event, env, reply, {buttons: lakeButtons});
   }
   if (data === "companionStart" || data === "companionText" || data === "companionStop") {
     return setCompanionMode(event, env, data);
@@ -785,7 +781,7 @@ async function sendMessages(event, env, messages) {
   }, 4000);
 }
 
-async function sendReply(event, env, reply, {question, history, buttons, guide, buttonHistory, hideAnswerActions, refined, statQuestion = question, outcome} = {}) {
+async function sendReply(event, env, reply, {question, history, buttons, guide, buttonHistory, hideAnswerActions, refined} = {}) {
   const message = {type: "text", text: reply};
   const turns = question ? [
     ...history.slice(env.familyMember ? -6 : -2),
@@ -828,11 +824,8 @@ async function sendReply(event, env, reply, {question, history, buttons, guide, 
     }
   }
   if (buttons) message.quickReply = {items: buttons};
-  let delivered = false;
   try {
     const result = await sendMessages(event, env, [message]);
-    delivered = true;
-    console.log(reply === fallback ? "LINE fallback delivered" : "LINE reply delivered");
     if (turns) {
       try {
         const messageId = (await result.json()).sentMessages?.[0]?.id;
@@ -857,12 +850,6 @@ async function sendReply(event, env, reply, {question, history, buttons, guide, 
   } catch (error) {
     const status = /^HTTP [0-9]{3}$/.test(error.message) ? error.message : "network error";
     console.error(`LINE reply failed: ${status}`);
-  } finally {
-    if (statQuestion || outcome) {
-      const result = outcome ?? (/^(?:我(?:現在|目前)?(?:查不到|找不到)|目前查不到|你想查哪|你想跟團去哪)/u.test(reply)
-        ? "needs_retry" : "answered");
-      await recordQuestion(env, event, {question: statQuestion, history: history ?? [], outcome: result}, delivered);
-    }
   }
 }
 
@@ -891,17 +878,6 @@ export default {
         .fetch("https://reply-context/speech", {method: request.method, headers: request.headers});
     }
     if (pathname === "/health" && request.method === "GET") return status(200);
-    if (pathname === "/private/question-stats" && request.method === "GET") {
-      if (!env.QUESTION_STATS_TOKEN) return status(404);
-      const hash = value => crypto.subtle.digest("SHA-256", encoder.encode(value));
-      const [actual, expected] = await Promise.all([
-        hash(request.headers.get("Authorization") ?? ""),
-        hash(`Bearer ${env.QUESTION_STATS_TOKEN}`),
-      ]);
-      if (!crypto.subtle.timingSafeEqual(actual, expected)) return status(404);
-      return env.REPLY_CONTEXT.getByName("family-question-stats")
-        .fetch("https://reply-context/question-stats");
-    }
     if (pathname !== "/webhook" || request.method !== "POST") return status(404);
     if (!env.LINE_CHANNEL_SECRET || !env.LINE_CHANNEL_ACCESS_TOKEN || !env.OPENAI_API_KEY) {
       return status(503);

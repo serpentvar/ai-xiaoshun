@@ -63,12 +63,15 @@ npm run check
 - [worker.mjs](worker.mjs) 處理 LINE 簽章、群組限制、語音、按鈕和對話狀態。
 - [model-routing.mjs](model-routing.mjs) 選擇模型。[current-info.mjs](current-info.mjs) 分流即時查詢和各情境提示詞。
 - [lake-weather.mjs](lake-weather.mjs) 產生早報。[weekly-notices.mjs](weekly-notices.mjs) 比對公告與發送紀錄。
-- [family-stats.mjs](family-stats.mjs) 統計互動類別及處理結果。
 
 ## 資料與隱私
 
+公開版沒有使用行為統計、習慣分析或傳回作者的追蹤程式。家庭偏好由使用者自行設定。若自行擴充分析，請先取得成員同意，說明目的、保存期限與刪除方式。
+
+舊版部署者請更新並重新部署。新版停止寫入互動計數，移除統計查詢介面。先前的彙總資料可能仍留在你自己的 Cloudflare 儲存空間，請依需要清理並移除舊的統計密鑰。
+
 - 加入群組前，先讓成員了解處理範圍。群組訊息事件會送到 Worker。預設需先啟用語音功能。若管理者設定 DIRECT_AUDIO 為字串 1，為辨認直接念出的劇名，符合長度限制的群組錄音即使未點語音按鈕，也可能送到 OpenAI 轉錄。群組內的回答其他人也看得到。
-- Cloudflare Durable Objects 保存引用問答與按鈕狀態約 24 小時。指定成員可各自接續最多四輪。媒體接收狀態約 30 分鐘，互動分類計數約 30 天。引用群組中其他人的回答也可能帶入該段前文。
+- Cloudflare Durable Objects 保存引用問答與按鈕狀態約 24 小時。指定成員可各自接續最多四輪。媒體接收狀態約 30 分鐘。引用群組中其他人的回答也可能帶入該段前文。
 - 模型回答可能使用訊息、前文、圖片及外部搜尋服務。請避免上傳完整藥袋、證件、密碼或私人對話。使用前請確認各服務的資料政策。
 - 只有開啟 LOG_JOIN_ID 時，未綁群的加入事件才會記錄群組 ID。金鑰、使用者 ID、通知地址請放在 Cloudflare Secrets。提交前檢查變更清單，避免附上日誌、私人設定和真實截圖。
 

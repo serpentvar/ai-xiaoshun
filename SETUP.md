@@ -69,12 +69,11 @@ npx wrangler secret put OPENAI_API_KEY
 ```
 
 5. 在 LINE Developers 的 Messaging API 設定填入 `https://<自己的服務網域>/webhook`，按 Verify 並啟用 Use webhook。先在 wrangler.jsonc 的 vars 加入 "LOG_JOIN_ID": "1" 並重新部署。先在另一個終端機啟動 npx wrangler tail，再用自己的測試群組邀請機器人。取得 ID 後移除 LOG_JOIN_ID 並重新部署。啟用期間會記錄 join 事件的群組 ID，可用 `npx wrangler tail` 私下取得。限制日誌存取，避免分享畫面。
-6. 執行以下命令完成綁定。統計權杖使用自行產生的隨機值。公告目標輸入 JSON 陣列，虛構格式見下方。
+6. 執行以下命令完成綁定。公告目標輸入 JSON 陣列，虛構格式見下方。
 
 ```sh
 npx wrangler secret put LINE_GROUP_ID
 npx wrangler secret put NOTICE_TARGETS
-npx wrangler secret put QUESTION_STATS_TOKEN
 ```
 
 ```json
