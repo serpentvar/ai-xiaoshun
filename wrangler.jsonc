@@ -1,0 +1,32 @@
+{
+  "name": "line-group-assistant-demo",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-06-01",
+  "workers_dev": true,
+  "vars": {
+    "SMART_ANSWERS": "1"
+  },
+  "triggers": {
+    "crons": []
+  },
+  "preview_urls": false,
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "REPLY_CONTEXT",
+        "class_name": "ReplyContext"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "reply-context-v1",
+      "new_sqlite_classes": [
+        "ReplyContext"
+      ]
+    }
+  ],
+  "compatibility_flags": [
+    "nodejs_compat"
+  ]
+}
